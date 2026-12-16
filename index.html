@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Южная Гавань</title>
+<meta name="claude:search" content="Южная Гавань — браузерная игра в открытом мире на Three.js: город, машины, оружие, пешеходы, полиция и ограбления">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f14; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #f2f2f2; user-select: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .ov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #start { background: radial-gradient(ellipse at 30% 20%, rgba(214,130,70,.35), transparent 60%), linear-gradient(160deg, rgba(10,14,22,.92), rgba(20,28,40,.88)); z-index: 10; }
+  .panel { width: min(760px, 92vw); padding: 34px 38px; background: rgba(12,16,24,.72); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5); backdrop-filter: blur(6px); }
+  h1 { margin: 0; font-size: 54px; letter-spacing: 3px; font-weight: 800; text-transform: uppercase; background: linear-gradient(90deg, #ffb36b, #ff6b6b 60%, #c77dff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { margin: 4px 0 22px; color: #b9c0cc; font-size: 15px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; font-size: 14px; color: #d8dde6; }
+  .cols div b { display: inline-block; min-width: 92px; color: #ffcf8a; font-weight: 600; }
+  .row { display: flex; gap: 18px; align-items: center; margin-top: 22px; flex-wrap: wrap; font-size: 14px; color: #b9c0cc; }
+  select, input[type=range] { accent-color: #ff8a4c; }
+  select { background: #1b2230; color: #eee; border: 1px solid #334; border-radius: 6px; padding: 5px 8px; }
+  #play, #resume { margin-left: auto; font-size: 18px; font-weight: 700; padding: 12px 36px; border: 0; border-radius: 8px; background: linear-gradient(90deg, #ff9b4a, #ff5e57); color: #fff; cursor: pointer; letter-spacing: 1px; }
+  #play:disabled { background: #3a404b; color: #9aa; cursor: default; }
+  .load { margin-top: 18px; height: 6px; background: #222a36; border-radius: 3px; overflow: hidden; }
+  #loadFill { height: 100%; width: 0; background: linear-gradient(90deg, #ff9b4a, #ff5e57); transition: width .2s; }
+  #loadText { margin-top: 6px; font-size: 12px; color: #8b94a3; }
+  .credits { margin-top: 16px; font-size: 11px; color: #747d8c; line-height: 1.5; }
+  .credits a { color: #9fb3d1; }
+  #pause { display: none; background: rgba(5,8,12,.6); z-index: 9; }
+  #hud { display: none; pointer-events: none; }
+  #topR { position: fixed; top: 18px; right: 24px; text-align: right; text-shadow: 0 2px 4px #000, 0 0 2px #000; }
+  #clock { font-size: 20px; font-weight: 600; color: #e8e8e8; }
+  #wname { font-size: 18px; font-weight: 700; margin-top: 6px; color: #fff; }
+  #ammo { font-size: 22px; font-weight: 700; color: #ffe8b0; }
+  #money { font-size: 34px; font-weight: 800; color: #6fd17a; margin-top: 4px; letter-spacing: 1px; }
+  #stars { margin-top: 4px; font-size: 26px; letter-spacing: 3px; }
+  .st { color: rgba(255,255,255,.18); } .st.on { color: #fff; text-shadow: 0 0 6px #fff, 0 2px 3px #000; } .st.dim { color: rgba(255,255,255,.55); }
+  #mmWrap { position: fixed; left: 22px; bottom: 22px; width: 210px; }
+  #minimap { width: 210px; height: 210px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(0,0,0,.6), 0 6px 18px rgba(0,0,0,.5); display: block; }
+  .bar { height: 8px; background: rgba(0,0,0,.55); margin-top: 6px; border-radius: 3px; overflow: hidden; }
+  #hpFill { height: 100%; background: linear-gradient(90deg, #3fa34d, #6fd17a); width: 100%; }
+  #arFill { height: 100%; background: linear-gradient(90deg, #3a7bd5, #6aa8ff); width: 0; }
+  #speed { position: fixed; right: 30px; bottom: 26px; display: none; text-align: right; text-shadow: 0 2px 4px #000; }
+  #speedV { font-size: 46px; font-weight: 800; } #speed small { font-size: 14px; color: #ccc; }
+  #prompt { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); background: rgba(0,0,0,.6); padding: 8px 16px; border-radius: 6px; font-size: 16px; display: none; }
+  #prog { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); width: 320px; display: none; text-align: center; font-size: 14px; text-shadow: 0 1px 3px #000; }
+  #prog .bar { height: 10px; } #progFill { height: 100%; background: #ffc14a; width: 0; }
+  #notes { position: fixed; left: 24px; top: 20px; width: 380px; }
+  .note { background: rgba(0,0,0,.62); padding: 9px 14px; border-radius: 6px; margin-bottom: 8px; font-size: 15px; transition: opacity .6s; border-left: 3px solid #ff9b4a; }
+  #big { position: fixed; left: 0; right: 0; top: 36%; text-align: center; font-size: 72px; font-weight: 900; letter-spacing: 4px; text-shadow: 0 4px 12px #000; opacity: 0; transition: opacity .5s; }
+  #flash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(170,0,0,.8)); opacity: 0; transition: opacity .25s; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; display: none; }
+  #menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 420px; background: rgba(10,12,16,.88); border: 1px solid #f4845f; border-radius: 10px; padding: 16px 18px; display: none; }
+  .mt { font-size: 20px; font-weight: 800; margin-bottom: 10px; color: #f4a261; }
+  .mi { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 15px; } .mi b { color: #f4a261; width: 14px; } .mi span { margin-left: auto; color: #6fd17a; }
+  .mi.off { opacity: .4; } .mi.poor span { color: #d66; }
+  .mh { margin-top: 10px; font-size: 12px; color: #9aa; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } h1 { font-size: 36px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="notes"></div>
+  <div id="topR">
+    <div id="clock">17:00</div>
+    <div id="wname">Пистолет</div>
+    <div id="ammo">12 / 48</div>
+    <div id="money">$ 800</div>
+    <div id="stars"><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
+  </div>
+  <div id="mmWrap">
+    <canvas id="minimap" width="210" height="210"></canvas>
+    <div class="bar"><div id="hpFill"></div></div>
+    <div class="bar" id="armor"><div id="arFill"></div></div>
+  </div>
+  <div id="speed"><span id="speedV">0</span> <small>км/ч</small></div>
+  <div id="prompt"></div>
+  <div id="prog"><div id="progLabel"></div><div class="bar"><div id="progFill"></div></div></div>
+  <div id="cross"></div>
+  <div id="menu"></div>
+  <div id="big"></div>
+  <div id="flash"></div>
+</div>
+
+<div id="pause" class="ov"><div class="panel" style="text-align:center">
+  <h1 style="font-size:40px">Пауза</h1>
+  <div class="sub">Нажмите, чтобы вернуться в игру. Мышь снова будет управлять камерой.</div>
+  <div class="row" style="justify-content:center"><button id="resume" style="margin:0">Продолжить</button></div>
+</div></div>
+
+<div id="start" class="ov"><div class="panel">
+  <h1>Южная Гавань</h1>
+  <div class="sub">Криминальная песочница в открытом мире: остров-город, машины, оружие, прохожие, полиция и ограбления.</div>
+  <div class="cols">
+    <div><b>WASD</b>ходьба и вождение</div>
+    <div><b>Мышь</b>камера, ЛКМ — выстрел</div>
+    <div><b>ПКМ</b>прицелиться</div>
+    <div><b>Shift</b>бег, пробел — прыжок</div>
+    <div><b>F</b>сесть в машину или выйти</div>
+    <div><b>Пробел</b>ручник за рулём</div>
+    <div><b>1–4, колесо</b>выбор оружия</div>
+    <div><b>R</b>перезарядка, H — гудок</div>
+    <div><b>E</b>купить или ограбить (держать)</div>
+    <div><b>T</b>перемотать час, Esc — пауза</div>
+  </div>
+  <div class="sub" style="margin:14px 0 0;font-size:13px">Грабьте магазины (жёлтые и зелёные метки на карте), банкоматы и банк. Оружейный магазин — оранжевая метка. Чем громче преступление, тем больше звёзд розыска. Уйдите из поля зрения полиции, чтобы сбросить розыск.</div>
+  <div class="row">
+    <label>Графика <select id="quality"><option value="low">Низкая</option><option value="medium" selected>Средняя</option><option value="high">Высокая</option></select></label>
+    <label>Чувствительность мыши <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+    <button id="play" disabled>Загрузка…</button>
+  </div>
+  <div class="load"><div id="loadFill"></div></div>
+  <div id="loadText">Подготовка…</div>
+  <div class="credits">Нужны клавиатура и мышь. Модели персонажей, машин и деревьев: Quaternius и Kenney, лицензия CC0 1.0. Движок: three.js (MIT). Город, текстуры и звуки созданы процедурно в коде игры. Игра оригинальная и не связана ни с какими другими играми или компаниями.</div>
+</div></div>
+
+<script src="game.js"></script>
+</body>
+</html>
